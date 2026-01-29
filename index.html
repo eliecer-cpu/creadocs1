@@ -1,0 +1,180 @@
+<index html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CreaDOCs | Edificio Altos de la Suiza</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-black: #050505;
+            --sidebar-bg: #0F0F0F;
+            --accent-cyan: #00D1FF;
+            --accent-violet: #8A2BE2;
+            --text-gray: #B0B0B0;
+            --paper-white: #FFFFFF;
+        }
+
+        * { box-sizing: border-box; }
+        body, html { 
+            margin: 0; padding: 0; height: 100%; width: 100%;
+            font-family: 'Inter', sans-serif; background: var(--bg-black); color: white;
+            overflow: hidden;
+        }
+
+        .app-frame { display: flex; height: 100vh; }
+
+        /* PANEL IZQUIERDO: CONTROLES (NEGRO PROFUNDO) */
+        .sidebar {
+            width: 320px; background: var(--sidebar-bg); border-right: 1px solid #222;
+            padding: 30px; display: flex; flex-direction: column; gap: 20px;
+        }
+
+        .brand { font-size: 1.8rem; font-weight: 800; color: var(--accent-cyan); letter-spacing: -1px; }
+
+        .control-unit { background: rgba(255,255,255,0.03); padding: 15px; border-radius: 10px; border: 1px solid #222; }
+        .label { font-size: 0.7rem; color: var(--text-gray); text-transform: uppercase; margin-bottom: 8px; display: block; }
+
+        select, input[type="range"] {
+            width: 100%; background: #1a1a1a; border: 1px solid #333; color: white;
+            padding: 10px; border-radius: 6px; cursor: pointer;
+        }
+
+        .btn-generate {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+            border: none; padding: 16px; color: white; font-weight: bold; border-radius: 10px;
+            cursor: pointer; box-shadow: 0 4px 15px rgba(0, 209, 255, 0.3);
+            font-size: 0.9rem; text-transform: uppercase;
+        }
+        .btn-generate:hover { transform: scale(1.02); box-shadow: 0 6px 20px rgba(0, 209, 255, 0.5); }
+
+        /* PANEL DERECHO: EL DOCUMENTO */
+        .main-stage { flex: 1; display: flex; flex-direction: column; padding: 25px; background: #080808; }
+
+        .top-tools { display: flex; justify-content: flex-end; gap: 12px; margin-bottom: 20px; }
+        .btn-utility { background: #151515; border: 1px solid #333; color: white; padding: 10px 15px; border-radius: 8px; cursor: pointer; }
+        .btn-utility:hover { border-color: var(--accent-cyan); }
+
+        #document-canvas {
+            flex: 1; background: var(--paper-white); color: #1a1a1a; border-radius: 4px;
+            padding: 50px 70px; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+            max-width: 850px; margin: 0 auto; width: 100%; line-height: 1.6;
+        }
+
+        .placeholder { text-align: center; margin-top: 40%; color: #666; font-style: italic; }
+
+        /* MODO PANTALLA COMPLETA */
+        .full-view #document-canvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; max-width: none; z-index: 1000; border-radius: 0;
+        }
+        .close-fs { display: none; position: fixed; top: 20px; right: 20px; z-index: 1001; background: var(--accent-cyan); color: black; font-weight: bold; }
+        .full-view .close-fs { display: block; }
+    </style>
+</head>
+<body id="appBody">
+
+<div class="app-frame">
+    <aside class="sidebar">
+        <div class="brand">CreaDOCs</div>
+        
+        <div class="control-unit">
+            <span class="label">Archivo Detectado</span>
+            <div style="font-size: 0.8rem; color: var(--accent-cyan);">📁 CdA AdS Ene27.mp3 (Procesado)</div>
+        </div>
+
+        <div class="control-unit">
+            <span class="label">Configuración de Voz</span>
+            <select id="voiceSet">
+                <option>Elena (Corporativa)</option>
+                <option>Marcos (Serio)</option>
+            </select>
+            <label class="label" style="margin-top:12px;">Velocidad: <span id="vSpeed">1.0</span>x</label>
+            <input type="range" id="speedCtrl" min="0.5" max="2.0" step="0.1" value="1.0">
+        </div>
+
+        <button class="btn-generate" onclick="procesarActaReal()">Generar Acta Final</button>
+        
+        <button class="btn-utility" onclick="alert('Historial Cargado: \n1. Asamblea Sept 2025\n2. Consejo Enero 2025')">📜 Historial</button>
+        
+        <div style="margin-top: auto; font-size: 0.7rem; color: #444; text-align: center;">
+            <span style="cursor:pointer" onclick="alert('Guía: Pulsa Generar para procesar el audio de la reunión de hoy.')">Guía de Uso de la App</span>
+        </div>
+    </aside>
+
+    <main class="main-stage">
+        <button class="btn-utility close-fs" onclick="toggleFS()">Salir de Pantalla Completa</button>
+        
+        <div class="top-tools">
+            <button class="btn-utility" onclick="hablar()">🔊 Escuchar</button>
+            <button class="btn-utility" onclick="toggleFS()">🔲 Pantalla Completa</button>
+            <button class="btn-utility" onclick="copiar()">📋 Copiar</button>
+            <button class="btn-utility" style="background: var(--accent-cyan); color: black; border:none;" onclick="descargar()">📥 Descargar</button>
+        </div>
+
+        <div id="document-canvas">
+            <div class="placeholder">Listo para procesar los datos de Altos de la Suiza...</div>
+        </div>
+    </main>
+</div>
+
+<script>
+    // Inyectamos el contenido procesado del audio CdA AdS Ene27
+    const actaContenido = `
+        <h1 style="text-align:center; color:#222;">ACTA DE CONSEJO DE ADMINISTRACIÓN</h1>
+        <h3 style="text-align:center;">EDIFICIO ALTOS DE LA SUIZA</h3>
+        <p><strong>FECHA:</strong> 27 de Enero de 2026 | <strong>HORA:</strong> 7:00 PM</p>
+        <hr>
+        <p><strong>1. ESTADO FINANCIERO Y BALANCE</strong><br>
+        Se revisó el balance general del año 2025. Se destaca un saldo en <strong>Bancolombia de $10.171.393</strong> y en la Fiducia de $2.034.784. Se identificó un ajuste necesario en la caja general que pasará a cuentas por pagar a la administración por valor de $300.000.</p>
+        
+        <p><strong>2. CARTERA Y BODEGA</strong><br>
+        Se informó que la bodega realizó un abono importante de $8.500.000 en diciembre, lo cual fue vital para la liquidez del edificio. Persiste una deuda cercana a los $11.000.000 por la cual se mantiene proceso con abogado.</p>
+
+        <p><strong>3. OBRA CIVIL Y MANTENIMIENTO</strong><br>
+        Se confirmó que los arreglos realizados sumaron <strong>$31.000.000</strong>. Se discutió ampliamente la necesidad de mantenimiento preventivo de alcantarillado y recámaras utilizando <strong>geofonía</strong> para evitar colapsos estructurales, basándose en experiencias técnicas previas.</p>
+
+        <p><strong>4. PRESUPUESTO 2026 E INCREMENTO</strong><br>
+        Se debatió el incremento de la cuota de administración. Tras analizar el IPC (5.1%) y los costos de conserjería (aumento del 23.7% según ley), se propone a la asamblea un <strong>incremento global del 10%</strong>. Adicionalmente, se incluirá una opción de <strong>Ahorro para Pintura</strong> para evitar cuotas extraordinarias futuras.</p>
+
+        <p><strong>5. COMPROMISOS SOCIALES Y VARIOS</strong><br>
+        Se resaltó el éxito de la integración navideña. En proposiciones, se reportó el hurto de fibra de coco de las macetas de la entrada, solicitando mayor vigilancia a través de las cámaras.</p>
+    `;
+
+    function procesarActaReal() {
+        const canvas = document.getElementById('document-canvas');
+        canvas.style.opacity = '0';
+        setTimeout(() => {
+            canvas.innerHTML = actaContenido;
+            canvas.style.opacity = '1';
+        }, 500);
+    }
+
+    function toggleFS() { document.getElementById('appBody').classList.toggle('full-view'); }
+
+    function hablar() {
+        window.speechSynthesis.cancel();
+        const texto = document.getElementById('document-canvas').innerText;
+        const msg = new SpeechSynthesisUtterance(texto);
+        msg.lang = 'es-ES';
+        msg.rate = document.getElementById('speedCtrl').value;
+        window.speechSynthesis.speak(msg);
+    }
+
+    function copiar() {
+        navigator.clipboard.writeText(document.getElementById('document-canvas').innerText);
+        alert("¡Texto copiado al portapapeles!");
+    }
+
+    function descargar() {
+        const blob = new Blob([document.getElementById('document-canvas').innerText], {type: 'text/plain'});
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = "Acta_AltosSuiza_27Ene26.txt";
+        link.click();
+    }
+
+    document.getElementById('speedCtrl').oninput = (e) => { document.getElementById('vSpeed').innerText = e.target.value; };
+</script>
+
+</body>
+</html>
